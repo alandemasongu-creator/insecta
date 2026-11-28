@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>INSECTA</title>
+<style>
+:root { --ink:#0e0e0e; --plate:#171612; --bone:#e9e4d8; --ash:#8b867b; --faint:#3a3730; --blood:#c0392b; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--ink); color: var(--bone); font-family: "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif; line-height: 1.5;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+#app { max-width: 34rem; margin: 0 auto; }
+h1 { font-size: clamp(3rem, 16vw, 5.5rem); letter-spacing: .1em; margin: .2em 0 0; line-height: 1; }
+h2 { font-size: 1.5rem; margin: 0 0 .25rem; font-weight: 700; }
+h3 { font-size: 1rem; margin: 1.2rem 0 .4rem; font-weight: 700; color: var(--bone); }
+h2:focus, h1:focus { outline: none; }
+p { margin: .4rem 0; }
+.tag { color: var(--ash); font-style: italic; margin: .25rem 0 1.5rem; }
+.muted { color: var(--ash); }
+.err { border-left: 3px solid var(--blood); padding: .4rem .75rem; margin: .75rem 0; background: #1d1311; }
+.bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--faint); padding-bottom: .6rem; margin-bottom: 1rem; }
+.bar .who { font-weight: 700; }
+button, input { font: inherit; color: inherit; }
+button { background: transparent; border: 1px solid var(--ash); padding: .55rem .9rem; min-height: 44px; cursor: pointer; border-radius: 2px; }
+button:hover:not(:disabled) { border-color: var(--bone); }
+button:disabled { opacity: .4; cursor: not-allowed; }
+button.primary { background: var(--bone); color: var(--ink); border-color: var(--bone); font-weight: 700; }
+button.danger { border-color: var(--blood); color: #f0b4ac; }
+button.big { width: 100%; padding: 1rem; margin-top: 1rem; }
+button.small { min-height: 44px; padding: .4rem .7rem; font-size: .9rem; }
+:focus-visible { outline: 2px solid var(--bone); outline-offset: 2px; }
+input[type=text] { background: var(--plate); border: 1px solid var(--faint); padding: .55rem .7rem; min-height: 44px; width: 100%; border-radius: 2px; }
+label { display: block; margin: .6rem 0 .2rem; color: var(--ash); font-size: .9rem; }
+.row { display: flex; flex-wrap: wrap; gap: .5rem; }
+.stack > * + * { margin-top: .6rem; }
+
+/* the plate: a 3x3 frontline */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 8px; background: var(--plate); border: 1px solid var(--faint); position: relative; }
+.grid.sm { max-width: 11rem; padding: 6px; gap: 3px; }
+.cell { aspect-ratio: 1; min-height: 44px; border: 1px solid var(--faint); display: grid; place-items: center; font-weight: 700; font-size: 1.05rem; background: transparent; padding: 0; border-radius: 0; color: var(--bone); }
+.grid.sm .cell { font-size: .85rem; min-height: 0; }
+.cell.empty { color: var(--faint); font-weight: 400; font-size: .8rem; }
+.cell.pick { border-color: var(--bone); background: #26231c; }
+.cell.mark { border-color: var(--blood); background: #251512; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.two h3 { margin-top: .2rem; }
+
+.tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.unit { margin-top: .5rem; }
+.unit .uname { color: var(--ash); font-size: .85rem; margin-bottom: .2rem; }
+.chip { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: .2rem; border: 1px solid var(--ash); font-weight: 700; line-height: 1.1; }
+.chip small { font-weight: 400; color: var(--ash); font-size: .7rem; }
+.chip.on { background: var(--bone); color: var(--ink); border-color: var(--bone); }
+.chip.on small { color: #444; }
+.chip.sel { border-color: var(--blood); box-shadow: inset 0 0 0 1px var(--blood); }
+.chip.used { opacity: .35; }
+
+.army .life { letter-spacing: .05em; font-size: .8rem; color: var(--ash); }
+.army .chip { min-height: 58px; }
+details { border: 1px solid var(--faint); padding: .4rem .75rem; margin: .75rem 0; }
+summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.arow { border-top: 1px solid var(--faint); padding: .6rem 0; }
+.arow:first-child { border-top: 0; }
+.arow .name { font-weight: 700; }
+.timer { font-variant-numeric: tabular-nums; color: var(--ash); }
+.timer.out { color: var(--blood); }
+.handoff { min-height: 70vh; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.handoff h2 { font-size: 2rem; }
+.banner { border: 1px solid var(--blood); padding: .6rem .8rem; margin: .5rem 0; }
+.log { font-size: .9rem; color: var(--ash); max-height: 14rem; overflow: auto; }
+.log li { margin: .15rem 0; }
+ul { padding-left: 1.1rem; margin: .3rem 0; }
+.foot { margin-top: 2rem; color: var(--faint); font-size: .8rem; text-align: center; }
+.dim { opacity: .5; }
+
+#modal:not(:empty) { position: fixed; inset: 0; background: rgba(0,0,0,.82); display: grid; place-items: center; padding: 16px; z-index: 10; overflow: auto; }
+.dialog { background: var(--ink); border: 1px solid var(--bone); padding: 1rem; max-width: 26rem; width: 100%; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+</style>
+</head>
+<body>
+<div id="app" aria-live="polite"></div>
+<div id="modal"></div>
+<script>
+/*! INSECTA rules engine, milestone M2 | (c) 2026 Asongu Alandem. All rights reserved. */
+// Pure, deterministic, DOM-free. The engine is the Moderator (MB §13).
+// UMD: Node (require) and browser (<script>, file:// safe). No dependencies.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.Insecta = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  // ---------- constants (MB §3, §4) ----------
+  var UNITS = {
+    M: { name: "Militia", iv: 2 }, A: { name: "Archers", iv: 4 }, S: { name: "Spearmen", iv: 3 },
+    G: { name: "Grenadiers", iv: 1 }, H: { name: "Horsemen", iv: 5 }, R: { name: "Runners", iv: 6 }
+  };
+  var SOLDIERS_PER_UNIT = 4, BASE_LIFE = 4, FRONTLINE_MIN = 4, FRONTLINE_MAX = 9;
+
+  // Named flags for every assumption (see README). Owner rulings are the defaults.
+  var DEFAULT_FLAGS = {
+    glitchCountsForFIS: true,            // A-3, owner-confirmed
+    runnerMustBeOnFrontline: true,       // A-1
+    targetsMustBeOnFrontline: true,      // A-2
+    cleanRetaliationEliminatesCaller: true, // Q-C8 provisional
+    lastStandRunnerIv: 6                 // owner: "convert to Militia" read as attack function only; IV unchanged (to confirm)
+  };
+
+  // ---------- helpers ----------
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function fail(code, message) { var e = new Error(message); e.insecta = true; e.code = code; throw e; }
+  function flags(s) { return Object.assign({}, DEFAULT_FLAGS, s.config.flags || {}); }
+  function player(s, id) { for (var i = 0; i < s.players.length; i++) if (s.players[i].id === id) return s.players[i]; return null; }
+  function active(s) { return s.players.filter(function (p) { return !p.eliminated; }); }
+  function alive(sold) { return sold.life > 0; }
+  function livingCount(p) { return Object.keys(p.soldiers).filter(function (k) { return alive(p.soldiers[k]); }).length; }
+  function need(s, id, what) {
+    if (typeof id !== "string") fail("BAD_PLAYER", "player must be a string");
+    var p = player(s, id);
+    if (!p) fail("UNKNOWN_PLAYER", "unknown player " + id);
+    if (p.eliminated) fail("PLAYER_ELIMINATED", id + " is eliminated");
+    return p;
+  }
+  function ev(events, type, vis, data) { var e = { type: type, visibility: vis }; for (var k in data) e[k] = data[k]; events.push(e); }
+  function frontIds(s, pid) { var f = s.frontlines[pid]; if (!f) return []; return Object.keys(f.cells).map(function (k) { return f.cells[k]; }); }
+  function onFront(s, pid, sid) { return frontIds(s, pid).indexOf(sid) >= 0; }
+  function isGlitch(s, pid, sid) { return (s.glitches[pid] || []).indexOf(sid) >= 0; }
+  function ivOf(s, sold) { // MB §6.2
+    if (sold.unit === "R" && sold.lastStand) return flags(s).lastStandRunnerIv;
+    return UNITS[sold.unit].iv;
+  }
+
+  // ---------- match creation ----------
+  function newPlayer(id) {
+    var soldiers = {};
+    Object.keys(UNITS).forEach(function (u) {
+      for (var n = 1; n <= SOLDIERS_PER_UNIT; n++) {
+        var sid = u + n;
+        soldiers[sid] = { id: sid, unit: u, life: BASE_LIFE, maxLife: BASE_LIFE, strikesTaken: 0,
+                          assassinated: false, sacrificed: false, lastStand: false };
+      }
+    });
+    return { id: id, eliminated: false, eliminatedReason: null, soldiers: soldiers,
+             unitMods: { M: 0, A: 0, S: 0, G: 0, H: 0, R: 0 } };
+  }
+  function resetRound(s) {
+    s.frontlines = {}; s.revealed = false; s.fis = null; s.attackRight = null; s.attacks = [];
+    s.minimise = []; s.glitches = {}; s.rps = null; s.stage = null; s.defensePassed = []; s.debugLog = s.debugLog || [];
+  }
+  function createMatch(config) {
+    config = config || {};
+    var ids = Array.isArray(config.players) ? config.players : ["P1", "P2"];
+    var seen = {};
+    ids.forEach(function (id) { if (typeof id !== "string" || seen[id]) throw new Error("players must be unique strings"); seen[id] = 1; });
+    if (ids.length < 2 || ids.length > 4) throw new Error("2 to 4 players");
+    var s = { version: 1,
+      config: { mode: config.mode || "MEN_OF_WAR", style: config.style || "CLASSIC", players: ids.slice(), flags: config.flags || {} },
+      phase: "placement", round: 1, players: ids.map(newPlayer),
+      debugLog: [], chain: [], winner: null, result: null, log: [] };
+    resetRound(s);
+    return s;
+  }
+
+  // ---------- elimination and match end (MB §14) ----------
+  function eliminate(s, list, events) {
+    list.forEach(function (x) {
+      var p = player(s, x.id);
+      if (p && !p.eliminated) { p.eliminated = true; p.eliminatedReason = x.reason;
+        ev(events, "PLAYER_ELIMINATED", "PUBLIC", { player: x.id, reason: x.reason }); }
+    });
+    var left = active(s);
+    if (left.length === 0) return matchOver(s, events, "DRAW", null);
+    if (left.length === 1) return matchOver(s, events, "WIN", left[0].id);
+    s.phase = "roundEnd"; s.stage = null; // Edge 7.2: elimination ends the round
+    s.rps = null;
+  }
+  function matchOver(s, events, result, winner) {
+    s.phase = "matchEnd"; s.result = result; s.winner = winner; s.stage = null; s.rps = null;
+    ev(events, "MATCH_OVER", "PUBLIC", { result: result, winner: winner });
+  }
+
+  // ---------- reveal and determinant (MB §5, §6.2) ----------
+  function maybeReveal(s, events) {
+    if (s.phase !== "placement") return;
+    var left = active(s);
+    for (var i = 0; i < left.length; i++) if (!s.frontlines[left[i].id]) return;
+    reveal(s, events);
+  }
+  function reveal(s, events) {
+    s.revealed = true; s.phase = "reveal";
+    var pub = {};
+    active(s).forEach(function (p) { pub[p.id] = clone(s.frontlines[p.id].cells); });
+    ev(events, "FRONTLINES_REVEALED", "PUBLIC", { round: s.round, frontlines: pub });
+    // Freeze glitch status at reveal: a soldier that dies later this round is NOT a glitch.
+    var allGlitch = [];
+    active(s).forEach(function (p) {
+      var ids = frontIds(s, p.id);
+      s.glitches[p.id] = ids.filter(function (sid) { return !alive(p.soldiers[sid]); });
+      if (ids.length > 0 && s.glitches[p.id].length === ids.length) allGlitch.push({ id: p.id, reason: "ALL_GLITCH" }); // Edge 3.8, 7.3
+    });
+    if (allGlitch.length) return eliminate(s, allGlitch, events);
+    determinant(s, events);
+  }
+  function countedIds(s, p) {
+    var f = flags(s);
+    return frontIds(s, p.id).filter(function (sid) { return f.glitchCountsForFIS || !isGlitch(s, p.id, sid); });
+  }
+  function determinant(s, events) {
+    var fis = {}, left = active(s);
+    left.forEach(function (p) {
+      fis[p.id] = countedIds(s, p).reduce(function (a, sid) { return a + ivOf(s, p.soldiers[sid]); }, 0); // MB §6.2
+    });
+    s.fis = fis;
+    var cands = left.filter(function (p) { return fis[p.id] === Math.max.apply(null, left.map(function (q) { return fis[q.id]; })); });
+    if (cands.length > 1) { // tie chain
+      var minLive = Math.min.apply(null, cands.map(livingCount));
+      cands = cands.filter(function (p) { return livingCount(p) === minLive; });
+    }
+    if (cands.length > 1) {
+      var top = function (p) { return Math.max.apply(null, countedIds(s, p).map(function (sid) { return ivOf(s, p.soldiers[sid]); })); };
+      var best = Math.max.apply(null, cands.map(top));
+      cands = cands.filter(function (p) { return top(p) === best; });
+    }
+    if (cands.length === 1) return setAttackRight(s, cands[0].id, events);
+    if (cands.length > 2) fail("UNSUPPORTED_MULTI_TIE", "3+ way tie needs the multiplayer rule (out of M1 scope)");
+    s.rps = { players: [cands[0].id, cands[1].id], choices: {} };
+    ev(events, "RPS_REQUIRED", "PUBLIC", { players: s.rps.players });
+  }
+  function setAttackRight(s, pid, events) {
+    s.attackRight = pid; s.phase = "attack"; s.stage = "declare";
+    ev(events, "DETERMINANT_RESULT", "PUBLIC", { attackRight: pid, fis: flags(s).glitchCountsForFIS ? clone(s.fis) : null });
+  }
+  var BEATS = { ROCK: "SCISSORS", PAPER: "ROCK", SCISSORS: "PAPER" };
+
+  // ---------- action handlers ----------
+  var H = {};
+
+  H.PLACE_FRONTLINE = function (s, a, events) { // MB §4
+    if (s.phase !== "placement") fail("WRONG_PHASE", "not in placement");
+    var p = need(s, a.player);
+    if (s.frontlines[p.id]) fail("ALREADY_COMMITTED", "frontline already committed");
+    if (!a.cells || typeof a.cells !== "object" || Array.isArray(a.cells)) fail("BAD_CELLS", "cells must be an object");
+    var cells = {}, ids = [];
+    Object.keys(a.cells).forEach(function (k) {
+      if (!/^[0-8]$/.test(k)) fail("BAD_CELL", "cell index must be 0-8");
+      var sid = a.cells[k];
+      if (typeof sid !== "string" || !p.soldiers[sid]) fail("BAD_SOLDIER", "unknown soldier " + sid);
+      if (ids.indexOf(sid) >= 0) fail("DUPLICATE_SOLDIER", sid + " placed twice");
+      ids.push(sid); cells[k] = sid;
+    });
+    var living = livingCount(p), min = Math.min(FRONTLINE_MIN, living);
+    if (ids.length < min || ids.length > FRONTLINE_MAX) fail("BAD_FRONTLINE_SIZE", "place " + min + " to " + FRONTLINE_MAX + " soldiers");
+    if (living < FRONTLINE_MIN) { // owner ruling D20
+      Object.keys(p.soldiers).forEach(function (sid) { if (alive(p.soldiers[sid]) && ids.indexOf(sid) < 0) fail("MUST_FIELD_ALL_LIVING", "fewer than 4 living soldiers: field all of them"); });
+    }
+    s.frontlines[p.id] = { cells: cells, committed: true }; // dead soldiers accepted silently (glitch)
+    ev(events, "FRONTLINE_COMMITTED", "PUBLIC", { player: p.id });
+    maybeReveal(s, events);
+  };
+
+  H.RPS = function (s, a, events) { // MB §6.2 final tiebreak, Edge 4.4
+    if (s.phase !== "reveal" || !s.rps) fail("WRONG_PHASE", "no tiebreak pending");
+    var p = need(s, a.player);
+    if (s.rps.players.indexOf(p.id) < 0) fail("NOT_TIED", "player is not in the tiebreak");
+    if (!BEATS[a.choice]) fail("BAD_CHOICE", "ROCK, PAPER or SCISSORS");
+    if (s.rps.choices[p.id]) fail("ALREADY_CHOSE", "already chose");
+    s.rps.choices[p.id] = a.choice;
+    var x = s.rps.players[0], y = s.rps.players[1];
+    if (!s.rps.choices[x] || !s.rps.choices[y]) return;
+    var cx = s.rps.choices[x], cy = s.rps.choices[y];
+    if (cx === cy) { ev(events, "RPS_TIE", "PUBLIC", { choices: clone(s.rps.choices) }); s.rps.choices = {}; return; }
+    var w = BEATS[cx] === cy ? x : y;
+    ev(events, "RPS_RESULT", "PUBLIC", { choices: clone(s.rps.choices), winner: w });
+    s.rps = null;
+    setAttackRight(s, w, events);
+  };
+
+  function strikeCount(unit, targetUnit) { // MB §7
+    if (unit === "S") return targetUnit === "H" ? 1 : 2;
+    if (unit === "H") return 2;
+    return 1;
+  }
+  function defendersOf(s) { return active(s).filter(function (p) { return p.id !== s.attackRight; }); }
+
+  H.DECLARE_ATTACKS = function (s, a, events) { // MB §5 step 7, §7
+    if (s.phase !== "attack" || s.stage !== "declare") fail("WRONG_PHASE", "not accepting attacks");
+    var atk = need(s, a.player);
+    if (atk.id !== s.attackRight) fail("NO_ATTACK_RIGHT", "only the Determinant winner attacks");
+    if (!Array.isArray(a.attacks)) fail("BAD_ATTACKS", "attacks must be an array");
+    var defs = defendersOf(s), used = {}, out = [];
+    a.attacks.forEach(function (entry) {
+      if (!entry || typeof entry.from !== "string") fail("BAD_ATTACK", "attack needs from");
+      var from = atk.soldiers[entry.from];
+      if (!from) fail("BAD_SOLDIER", "unknown soldier " + entry.from);
+      if (!onFront(s, atk.id, from.id)) fail("NOT_ON_FRONTLINE", from.id + " is not on the winning frontline"); // MB §5 step 7
+      if (used[from.id]) fail("DUPLICATE_ATTACK", from.id + " attacks twice");
+      used[from.id] = 1;
+      var strikes = entry.strikes || [];
+      if (!Array.isArray(strikes)) fail("BAD_STRIKES", "strikes must be an array");
+      if (from.unit === "G") { // splash is automatic, no target list (MB §7)
+        if (strikes.length) fail("GRENADIER_NO_TARGETS", "Grenadier splash has no target list");
+        return;
+      }
+      if (from.unit === "R" && !from.lastStand) fail("RUNNER_CANNOT_ATTACK", "Runners attack only in last stand"); // MB §7
+      var tp;
+      if (entry.targetPlayer !== undefined) tp = need(s, entry.targetPlayer);
+      else if (defs.length === 1) tp = defs[0];
+      else fail("TARGET_PLAYER_REQUIRED", "name targetPlayer");
+      if (tp.id === atk.id) fail("BAD_TARGET", "cannot attack yourself");
+      var norm = [], f = flags(s);
+      strikes.forEach(function (st) {
+        if (!st || typeof st.to !== "string") fail("BAD_STRIKE", "strike needs to");
+        var t = tp.soldiers[st.to];
+        if (!t) fail("BAD_TARGET", "unknown target " + st.to);
+        if (f.targetsMustBeOnFrontline && !onFront(s, tp.id, t.id)) fail("TARGET_NOT_ON_FRONTLINE", st.to + " is not on the revealed frontline"); // A-2
+        norm.push({ to: t.id, n: st.n });
+      });
+      var unit = from.unit === "R" ? "M" : from.unit; // last stand = Militia function
+      if (unit === "A") {
+        if (norm.length === 1) { if (norm[0].n !== undefined && norm[0].n !== 2) fail("BAD_STRIKE_COUNT", "Archer deals 2 strikes"); norm[0].n = 2; }
+        else if (norm.length === 2) {
+          if (norm[0].to === norm[1].to) fail("BAD_STRIKES", "a split Archer attack hits two different soldiers");
+          norm.forEach(function (x) { if (x.n !== undefined && x.n !== 1) fail("BAD_STRIKE_COUNT", "split strikes are 1 each"); x.n = 1; });
+        } else fail("BAD_STRIKES", "Archer needs 1 or 2 targets");
+      } else {
+        if (norm.length !== 1) fail("BAD_STRIKES", from.unit + " attacks exactly one soldier"); // Horsemen: one target (D6)
+        var want = strikeCount(unit, tp.soldiers[norm[0].to].unit);
+        if (norm[0].n !== undefined && norm[0].n !== want) fail("BAD_STRIKE_COUNT", from.unit + " deals " + want + " strike(s) here");
+        norm[0].n = want;
+      }
+      out.push({ from: from.id, targetPlayer: tp.id, strikes: norm });
+    });
+    s.attacks = out; s.stage = "defense"; s.defensePassed = [];
+    ev(events, "ATTACKS_DECLARED", "PUBLIC", { attacker: atk.id, attacks: clone(out) });
+  };
+
+  function requireDefense(s, a) {
+    if (s.phase !== "attack" || s.stage !== "defense") fail("WRONG_PHASE", "not in the defense window");
+    var p = need(s, a.player);
+    if (p.id === s.attackRight) fail("NOT_DEFENDER", "the attacker cannot do this");
+    if (s.defensePassed.indexOf(p.id) >= 0) fail("ALREADY_PASSED", "defense window closed for this player");
+    return p;
+  }
+
+  H.RUNNER_MINIMISE = function (s, a, events) { // MB §7, D21, Edge 9.8
+    var def = requireDefense(s, a), atk = player(s, s.attackRight), f = flags(s);
+    if (!Array.isArray(a.uses)) fail("BAD_USES", "uses must be an array");
+    var usedR = {}, usedG = {};
+    s.minimise.forEach(function (u) { if (u.player !== def.id) usedG[u.grenadier] = 1; });
+    var out = a.uses.map(function (u) {
+      if (!u || typeof u.runner !== "string" || typeof u.grenadier !== "string") fail("BAD_USE", "use needs runner and grenadier");
+      var r = def.soldiers[u.runner], g = atk.soldiers[u.grenadier];
+      if (!r || r.unit !== "R") fail("NOT_A_RUNNER", u.runner + " is not a Runner");
+      if (!alive(r)) fail("RUNNER_DEAD", u.runner + " is dead");
+      if (f.runnerMustBeOnFrontline && !onFront(s, def.id, r.id)) fail("RUNNER_NOT_ON_FRONTLINE", u.runner + " is not on your frontline"); // A-1
+      if (!g || g.unit !== "G" || !onFront(s, atk.id, g.id)) fail("BAD_GRENADIER", u.grenadier + " is not a Grenadier on the attacking frontline");
+      if (usedR[r.id]) fail("RUNNER_REUSED", "one Runner per Grenadier"); // Edge 9.8
+      if (usedG[g.id]) fail("GRENADIER_ALREADY_MINIMISED", "one Runner per Grenadier");
+      var sp = u.sparedCells;
+      if (!Array.isArray(sp) || sp.length !== 3) fail("BAD_SPARED", "choose exactly 3 cells");
+      sp.forEach(function (c, i) { if (!(c === 0 || (c >= 1 && c <= 8)) || Math.floor(c) !== c || sp.indexOf(c) !== i) fail("BAD_SPARED", "3 distinct cells 0-8"); });
+      usedR[r.id] = 1; usedG[g.id] = 1;
+      return { player: def.id, runner: r.id, grenadier: g.id, sparedCells: sp.slice() };
+    });
+    s.minimise = s.minimise.filter(function (u) { return u.player !== def.id; }).concat(out);
+    ev(events, "RUNNER_MINIMISE", "PUBLIC", { player: def.id, uses: clone(out) });
+  };
+
+  H.RETALIATE = function (s, a, events) { // Edge 3.3, 3.7, MB §12
+    var def = requireDefense(s, a);
+    if (!wasAttacked(s)) fail("NOT_ATTACKED", "you were not attacked");
+    ev(events, "RETALIATION_CALLED", "PUBLIC", { caller: def.id, attacker: s.attackRight });
+    if ((s.glitches[def.id] || []).length > 0) return eliminate(s, [{ id: s.attackRight, reason: "RETALIATION" }], events);
+    if (flags(s).cleanRetaliationEliminatesCaller) return eliminate(s, [{ id: def.id, reason: "FALSE_ACCUSATION" }], events); // Q-C8 provisional
+    fail("NO_GLITCH", "retaliation needs a glitch on your frontline");
+  };
+
+  H.PASS_DEFENSE = function (s, a, events) {
+    var def = requireDefense(s, a);
+    s.defensePassed.push(def.id);
+    if (defendersOf(s).every(function (d) { return s.defensePassed.indexOf(d.id) >= 0; })) resolve(s, events);
+  };
+
+  // ---------- resolution (MB §5 step 9: damage applied once) ----------
+  function hit(def, sid, n) {
+    var t = def.soldiers[sid];
+    if (!alive(t)) return; // Edge 1.2, 9.10: strike on a 0-life soldier is null
+    t.life = t.unit === "G" ? 0 : Math.max(0, t.life - n); // Grenadier dies from any hit (Edge 1.6); overkill lost
+    t.strikesTaken += n;
+  }
+  function applyLastStand(p) { // owner ruling: only Runners left -> 1 life box, Militia function
+    var live = Object.keys(p.soldiers).filter(function (k) { return alive(p.soldiers[k]); });
+    if (!live.length || live.some(function (k) { return p.soldiers[k].unit !== "R"; })) return;
+    live.forEach(function (k) { var r = p.soldiers[k]; r.lastStand = true; r.life = Math.min(r.life, 1); });
+  }
+  function resolve(s, events) {
+    var atk = player(s, s.attackRight), defs = defendersOf(s), before = {};
+    defs.forEach(function (d) { before[d.id] = {}; Object.keys(d.soldiers).forEach(function (k) { before[d.id][k] = d.soldiers[k].life; }); });
+    // 1. Runner minimise costs: ceil(life/2), paid first (Edge 1.3: activates, then dies)
+    s.minimise.forEach(function (u) { var r = player(s, u.player).soldiers[u.runner]; r.life = Math.max(0, r.life - Math.ceil(r.life / 2)); });
+    // 2. declared strikes (glitch attackers are null, MB §12)
+    s.attacks.forEach(function (at) {
+      if (isGlitch(s, atk.id, at.from)) return;
+      var tp = player(s, at.targetPlayer);
+      at.strikes.forEach(function (st) { hit(tp, st.to, st.n); });
+    });
+    // 3. Grenadier splash: every living soldier on each opposing frontline, minus spared cells (MB §7, Edge 9.1)
+    Object.keys(s.frontlines[atk.id].cells).forEach(function (cell) {
+      var gid = s.frontlines[atk.id].cells[cell], g = atk.soldiers[gid];
+      if (g.unit !== "G" || isGlitch(s, atk.id, gid)) return;
+      defs.forEach(function (d) {
+        var spared = []; s.minimise.forEach(function (u) { if (u.player === d.id && u.grenadier === gid) spared = u.sparedCells; });
+        Object.keys(s.frontlines[d.id].cells).forEach(function (c) { if (spared.indexOf(Number(c)) < 0) hit(d, s.frontlines[d.id].cells[c], 1); });
+      });
+    });
+    ev(events, "ATTACKS_RESOLVED", "PUBLIC", { round: s.round });
+    // private damage reports: defenders learn only their own losses (MB §13)
+    defs.forEach(function (d) {
+      var ch = [];
+      Object.keys(d.soldiers).forEach(function (k) { if (d.soldiers[k].life !== before[d.id][k]) ch.push({ soldier: k, before: before[d.id][k], after: d.soldiers[k].life }); });
+      ev(events, "DAMAGE_TAKEN", "PRIVATE:" + d.id, { round: s.round, changes: ch });
+    });
+    s.players.forEach(function (p) { if (!p.eliminated) applyLastStand(p); });
+    var dead = active(s).filter(function (p) { return livingCount(p) === 0; }).map(function (p) { return { id: p.id, reason: "ALL_SOLDIERS_DESTROYED" }; });
+    if (dead.length) return eliminate(s, dead, events);
+    s.phase = "roundEnd"; s.stage = null;
+  }
+
+  // ---------- debug (MB §12) ----------
+  function checkDebug(s, a) {
+    if (!s.revealed || ["reveal", "attack", "roundEnd"].indexOf(s.phase) < 0) fail("DEBUG_NOT_ALLOWED", "frontlines are not open"); // Edge 3.6, 9.6
+    var acc = need(s, a.player);
+    var tgt = need(s, a.targetPlayer);
+    if (tgt.id === acc.id) fail("BAD_TARGET", "cannot debug yourself");
+    if (typeof a.targetSoldier !== "string" || !tgt.soldiers[a.targetSoldier] || !onFront(s, tgt.id, a.targetSoldier)) fail("INVALID_TARGET", "name a soldier on that revealed frontline");
+    return { acc: acc.id, owner: tgt.id, sid: a.targetSoldier, correct: isGlitch(s, tgt.id, a.targetSoldier) };
+  }
+  H.DEBUG = function (s, a, events) {
+    var r = checkDebug(s, a);
+    ev(events, "DEBUG_CALLED", "PUBLIC", { player: r.acc, targetPlayer: r.owner, targetSoldier: r.sid });
+    ev(events, "DEBUG_RESULT", "PUBLIC", { correct: r.correct });
+    s.debugLog.push({ round: s.round, player: r.acc, target: r.sid, correct: r.correct });
+    eliminate(s, r.correct ? [{ id: r.owner, reason: "GLITCH_CAUGHT" }] : [{ id: r.acc, reason: "FALSE_ACCUSATION" }], events); // Edge 3.1
+  };
+  H.FORFEIT = function (s, a, events) { // Edge 7.5
+    if (s.phase === "matchEnd") fail("MATCH_OVER", "match is over");
+    var p = need(s, a.player);
+    eliminate(s, [{ id: p.id, reason: "FORFEIT" }], events);
+  };
+  H.NEXT_ROUND = function (s, a, events) {
+    if (s.phase !== "roundEnd") fail("WRONG_PHASE", "round is not over");
+    s.round += 1; s.phase = "placement"; resetRound(s);
+    ev(events, "ROUND_STARTED", "PUBLIC", { round: s.round });
+  };
+
+  // ---------- public API ----------
+  function apply(state, action) {
+    try {
+      if (!state || typeof state !== "object" || !action || typeof action !== "object" || typeof action.type !== "string") fail("BAD_ACTION", "malformed action");
+      if (!Object.prototype.hasOwnProperty.call(H, action.type)) fail("UNKNOWN_ACTION", "unknown action " + action.type);
+      if (state.phase === "matchEnd") fail("MATCH_OVER", "match is over");
+      var s = clone(state), events = [];
+      H[action.type](s, action, events);
+      s.log = s.log.concat(events);
+      return { state: s, events: events, error: null };
+    } catch (e) {
+      return { state: state, events: [], error: e && e.insecta ? { code: e.code, message: e.message } : { code: "INTERNAL_ERROR", message: String(e && e.message) } };
+    }
+  }
+  // Simultaneous debug calls (Edge 3.2). Both right in 1v1 is Q-C7: unresolved, never guessed.
+  function applyBatch(state, actions) {
+    try {
+      if (!state || !Array.isArray(actions) || actions.length < 1) fail("BAD_BATCH", "batch must be a non-empty array");
+      if (state.phase === "matchEnd") fail("MATCH_OVER", "match is over");
+      var s = clone(state), events = [], res = actions.map(function (a) {
+        if (!a || a.type !== "DEBUG") fail("BAD_BATCH", "only DEBUG actions can be simultaneous");
+        return checkDebug(s, a);
+      });
+      var accusers = {}; res.forEach(function (r) { if (accusers[r.acc]) fail("BAD_BATCH", "one call per player"); accusers[r.acc] = 1; });
+      var owners = {}; res.filter(function (r) { return r.correct; }).forEach(function (r) { owners[r.owner] = 1; });
+      if (Object.keys(owners).length > 1) fail("UNRESOLVED_RULE_QC7", "two correct simultaneous calls: owner ruling needed (Q-C7)");
+      var out = [], seen = {};
+      res.forEach(function (r) {
+        ev(events, "DEBUG_CALLED", "PUBLIC", { player: r.acc, targetPlayer: r.owner, targetSoldier: r.sid });
+        ev(events, "DEBUG_RESULT", "PUBLIC", { player: r.acc, correct: r.correct });
+        s.debugLog.push({ round: s.round, player: r.acc, target: r.sid, correct: r.correct });
+        var x = r.correct ? { id: r.owner, reason: "GLITCH_CAUGHT" } : { id: r.acc, reason: "FALSE_ACCUSATION" };
+        if (!seen[x.id]) { seen[x.id] = 1; out.push(x); }
+      });
+      eliminate(s, out, events);
+      s.log = s.log.concat(events);
+      return { state: s, events: events, error: null };
+    } catch (e) {
+      return { state: state, events: [], error: e && e.insecta ? { code: e.code, message: e.message } : { code: "INTERNAL_ERROR", message: String(e && e.message) } };
+    }
+  }
+
+  // ---------- M2: plans for the interface (the UI never re-derives a rule) ----------
+  function kindOf(x) { // how a soldier attacks: splash | archer | single | none
+    if (x.unit === "G") return "splash";
+    if (x.unit === "R" && !x.lastStand) return "none"; // MB §7: Runners attack only in last stand
+    return (x.unit === "R" ? "M" : x.unit) === "A" ? "archer" : "single";
+  }
+  function wasAttacked(s) { // same test RETALIATE uses
+    var atk = player(s, s.attackRight);
+    return s.attacks.length > 0 || frontIds(s, s.attackRight).some(function (sid) { return atk.soldiers[sid].unit === "G"; });
+  }
+  function placementPlan(s, me) {
+    if (s.phase !== "placement" || s.frontlines[me.id]) return null;
+    var living = livingCount(me);
+    return { min: Math.min(FRONTLINE_MIN, living), max: FRONTLINE_MAX, mustFieldAll: living < FRONTLINE_MIN, cells: 9, soldiers: Object.keys(me.soldiers) }; // dead soldiers stay placeable (glitch is a core mechanic)
+  }
+  function attackPlan(s, me) { // attacker only; lists every soldier on the winning frontline, dead ones included (own information)
+    if (s.phase !== "attack" || s.stage !== "declare" || s.attackRight !== me.id) return null;
+    var defs = defendersOf(s), cells = s.frontlines[me.id].cells;
+    return {
+      targets: defs.map(function (d) { return { player: d.id, soldiers: frontIds(s, d.id) }; }),
+      attackers: Object.keys(cells).map(function (c) {
+        var x = me.soldiers[cells[c]], k = kindOf(x), o = { id: x.id, unit: x.unit, cell: Number(c), kind: k };
+        if (k === "single") { o.strikes = {}; defs.forEach(function (d) { o.strikes[d.id] = {}; frontIds(s, d.id).forEach(function (t) { o.strikes[d.id][t] = strikeCount(x.unit === "R" ? "M" : x.unit, d.soldiers[t].unit); }); }); }
+        if (k === "archer") o.total = 2; // one target for 2, or two different targets for 1 each
+        return o;
+      })
+    };
+  }
+  function defensePlan(s, me) { // defender only; Grenadier list is the full revealed list (a dead one looks the same)
+    if (s.phase !== "attack" || s.stage !== "defense" || s.attackRight === me.id || s.defensePassed.indexOf(me.id) >= 0) return null;
+    var atk = player(s, s.attackRight), f = flags(s);
+    return {
+      attacker: atk.id, attacked: wasAttacked(s), spareCount: 3,
+      grenadiers: frontIds(s, atk.id).filter(function (sid) { return atk.soldiers[sid].unit === "G"; }),
+      runners: Object.keys(me.soldiers).filter(function (sid) { var r = me.soldiers[sid]; return r.unit === "R" && alive(r) && (!f.runnerMustBeOnFrontline || onFront(s, me.id, sid)); })
+        .map(function (sid) { var r = me.soldiers[sid]; return { id: sid, life: r.life, cost: Math.ceil(r.life / 2) }; }), // D21
+      current: clone(s.minimise.filter(function (u) { return u.player === me.id; }))
+    };
+  }
+  function damageReport(s, pid) { // own losses from this round's resolution, else null
+    for (var i = s.log.length - 1; i >= 0; i--) { var e = s.log[i]; if (e.type === "DAMAGE_TAKEN" && e.visibility === "PRIVATE:" + pid) return e.round === s.round ? clone(e.changes) : null; }
+    return null;
+  }
+
+  function awaiting(s) {
+    if (s.phase === "placement") return active(s).filter(function (p) { return !s.frontlines[p.id]; }).map(function (p) { return p.id; });
+    if (s.phase === "reveal" && s.rps) return s.rps.players.filter(function (id) { return !s.rps.choices[id]; });
+    if (s.phase === "attack" && s.stage === "declare") return [s.attackRight];
+    if (s.phase === "attack" && s.stage === "defense") return defendersOf(s).filter(function (d) { return s.defensePassed.indexOf(d.id) < 0; }).map(function (d) { return d.id; });
+    return [];
+  }
+  // What one player may see. Never an opponent's life, strikes, dead flags, glitches or unrevealed frontline (MB §13).
+  function getView(state, playerId) {
+    var me = player(state, playerId);
+    var v = { round: state.round, phase: state.phase, stage: state.stage,
+      players: state.players.map(function (p) { return { id: p.id, eliminated: p.eliminated, eliminatedReason: p.eliminatedReason }; }),
+      you: me ? clone(me.soldiers) : null,
+      committed: {}, frontlines: {}, fis: null, attackRight: state.attackRight, attacks: clone(state.attacks),
+      minimise: clone(state.minimise), awaiting: awaiting(state), rpsMyChoice: null,
+      result: state.result, winner: state.winner, events: [],
+      placementPlan: null, attackPlan: null, defensePlan: null, damageReport: null,
+      config: { mode: state.config.mode, style: state.config.style } };
+    if (me && !me.eliminated) { v.placementPlan = placementPlan(state, me); v.attackPlan = attackPlan(state, me); v.defensePlan = defensePlan(state, me); v.damageReport = damageReport(state, playerId); }
+    state.players.forEach(function (p) {
+      if (state.frontlines[p.id]) {
+        v.committed[p.id] = true;
+        if (state.revealed || p.id === playerId) v.frontlines[p.id] = clone(state.frontlines[p.id].cells);
+      }
+    });
+    if (state.revealed && flags(state).glitchCountsForFIS) v.fis = clone(state.fis);
+    if (state.rps && state.rps.choices[playerId]) v.rpsMyChoice = state.rps.choices[playerId];
+    v.events = state.log.filter(function (e) { return e.visibility === "PUBLIC" || e.visibility === "PRIVATE:" + playerId; }).map(clone);
+    return v;
+  }
+  function legalActions(state, playerId) { // no hidden info; action types only
+    var out = [], aw = awaiting(state), p = player(state, playerId);
+    if (!p || p.eliminated || state.phase === "matchEnd") return out;
+    if (aw.indexOf(playerId) >= 0) out.push({ type: state.phase === "placement" ? "PLACE_FRONTLINE" : state.phase === "reveal" ? "RPS" : state.stage === "declare" ? "DECLARE_ATTACKS" : "PASS_DEFENSE", player: playerId });
+    if (state.phase === "attack" && state.stage === "defense" && aw.indexOf(playerId) >= 0) { out.push({ type: "RUNNER_MINIMISE", player: playerId }); out.push({ type: "RETALIATE", player: playerId }); }
+    if (state.revealed && state.phase !== "placement") out.push({ type: "DEBUG", player: playerId });
+    if (state.phase === "roundEnd") out.push({ type: "NEXT_ROUND" });
+    out.push({ type: "FORFEIT", player: playerId });
+    return out;
+  }
+
+  return { version: "M2", UNITS: UNITS, DEFAULT_FLAGS: DEFAULT_FLAGS, FRONTLINE_MIN: FRONTLINE_MIN, FRONTLINE_MAX: FRONTLINE_MAX,
+           createMatch: createMatch, apply: apply, applyBatch: applyBatch, getView: getView, legalActions: legalActions };
+});
+
+</script>
+<script>
+// INSECTA hotseat interface (M2). Never decides rules: builds every action from engine plans. (c) 2026 Asongu Alandem.
+(function () {
+  "use strict";
+  var I = Insecta, U = I.UNITS, KEY = "insecta_m2";
+  var UNIT_ORDER = ["R", "H", "A", "S", "M", "G"];
+  var names = { P1: "Player 1", P2: "Player 2" };
+  var state = null, unlocked = null, ackedRound = 0, ui = {}, timerId = null;
+  var app = document.getElementById("app"), modalEl = document.getElementById("modal");
+
+  // ---------- tiny DOM helper ----------
+  function h(tag, attrs) {
+    var el = document.createElement(tag), i;
+    for (var k in (attrs || {})) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+      else if (k === "disabled") el.disabled = true;
+      else el.setAttribute(k, v === true ? "" : v);
+    }
+    for (i = 2; i < arguments.length; i++) add(el, arguments[i]);
+    return el;
+  }
+  function add(el, c) {
+    if (Array.isArray(c)) c.forEach(function (x) { add(el, x); });
+    else if (c !== null && c !== undefined && c !== false) el.appendChild(typeof c === "object" ? c : document.createTextNode(String(c)));
+  }
+  function nm(id) { return names[id] || id; }
+  function other(id) { return id === "P1" ? "P2" : "P1"; }
+  function unitOf(sid) { return U[sid[0]]; }
+
+  // ---------- persistence (best effort) ----------
+  function save() { try { sessionStorage.setItem(KEY, JSON.stringify({ state: state, names: names, acked: ackedRound })); } catch (e) {} }
+  function load() { try { var r = sessionStorage.getItem(KEY); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
+  function clearSave() { try { sessionStorage.removeItem(KEY); } catch (e) {} }
+
+  // ---------- engine bridge ----------
+  function act(action, keepUnlocked) {
+    var r = I.apply(state, action);
+    if (r.error) { ui.error = r.error.message; render(); return false; }
+    state = r.state; ui = {}; if (!keepUnlocked) unlocked = null; save(); render(); return true;
+  }
+
+  // ---------- shared pieces ----------
+  function chip(sid, opts) {
+    opts = opts || {};
+    return h("button", { type: "button", class: "chip" + (opts.on ? " on" : "") + (opts.sel ? " sel" : "") + (opts.used ? " used" : ""),
+      "aria-pressed": opts.toggle ? String(!!opts.on) : null, "aria-label": opts.label || (sid + ", " + unitOf(sid).name), disabled: opts.disabled, onclick: opts.onclick },
+      h("span", null, sid), h("small", null, opts.sub !== undefined ? opts.sub : "IV " + unitOf(sid).iv));
+  }
+  function grid(cells, o) {
+    o = o || {};
+    var g = h("div", { class: "grid" + (o.small ? " sm" : ""), role: "group", "aria-label": o.label || "Frontline grid" });
+    for (var c = 0; c < 9; c++) (function (c) {
+      var sid = cells && cells[c], cls = "cell" + (sid ? "" : " empty") + (o.picked && o.picked(c, sid) ? " pick" : "") + (o.marked && o.marked(c, sid) ? " mark" : "");
+      var txt = sid || (o.showIndex ? String(c + 1) : "");
+      g.appendChild(o.onCell ? h("button", { type: "button", class: cls, "aria-label": "Cell " + (c + 1) + (sid ? ", " + sid : ", empty"), onclick: function () { o.onCell(c, sid); } }, txt)
+                             : h("div", { class: cls }, txt));
+    })(c);
+    return g;
+  }
+  function errBox() { return ui.error ? h("div", { class: "err", role: "alert" }, ui.error) : null; }
+  function modal(node) { modalEl.innerHTML = ""; if (node) modalEl.appendChild(h("div", { class: "dialog", role: "dialog", "aria-modal": "true" }, node)); }
+  function ask(title, body, okLabel, onOk) {
+    modal([h("h2", null, title), h("p", null, body),
+      h("div", { class: "row" }, h("button", { class: "danger", onclick: function () { modal(null); onOk(); } }, okLabel), h("button", { onclick: function () { modal(null); } }, "Cancel"))]);
+  }
+  function show(nodes, focusSel) {
+    modal(null); app.innerHTML = ""; add(app, nodes);
+    add(app, h("p", { class: "foot" }, "\u00A9 2026 Asongu Alandem"));
+    var f = app.querySelector(focusSel || "h1,h2"); if (f) { f.setAttribute("tabindex", "-1"); f.focus({ preventScroll: true }); }
+    window.scrollTo(0, 0);
+  }
+  function clearTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
+
+  var REASON = { ALL_SOLDIERS_DESTROYED: "all soldiers destroyed", GLITCH_CAUGHT: "caught with a glitch", FALSE_ACCUSATION: "false accusation",
+    ALL_GLITCH: "fielded only glitch soldiers", FORFEIT: "forfeited", RETALIATION: "attacked a glitch that called it back" };
+  function eventText(e) {
+    var t = e.type;
+    if (t === "FRONTLINE_COMMITTED") return nm(e.player) + " committed a frontline.";
+    if (t === "DETERMINANT_RESULT") return nm(e.attackRight) + " earned the attack right.";
+    if (t === "RPS_REQUIRED") return "Tie. Rock Paper Scissors decides.";
+    if (t === "RPS_TIE") return "Rock Paper Scissors tied. Choose again.";
+    if (t === "RPS_RESULT") return nm(e.winner) + " won Rock Paper Scissors.";
+    if (t === "ATTACKS_DECLARED") return nm(e.attacker) + " declared " + e.attacks.length + " attack(s).";
+    if (t === "RUNNER_MINIMISE") return nm(e.player) + " used " + e.uses.length + " Runner(s) against Grenadier splash.";
+    if (t === "RETALIATION_CALLED") return nm(e.caller) + " called retaliation.";
+    if (t === "ATTACKS_RESOLVED") return "Round " + e.round + " attacks resolved.";
+    if (t === "DEBUG_CALLED") return nm(e.player) + " called \u201CThere Is A Glitch\u201D on " + nm(e.targetPlayer) + "\u2019s " + e.targetSoldier + ".";
+    if (t === "DEBUG_RESULT") return e.correct ? "The call was correct." : "The call was wrong.";
+    if (t === "PLAYER_ELIMINATED") return nm(e.player) + " is eliminated: " + (REASON[e.reason] || e.reason) + ".";
+    if (t === "ROUND_STARTED") return "Round " + e.round + " begins.";
+    if (t === "MATCH_OVER") return e.result === "DRAW" ? "The match is a draw." : nm(e.winner) + " wins the match.";
+    return null;
+  }
+  function logPanel() {
+    var items = I.getView(state, null).events.map(eventText).filter(Boolean);
+    return h("details", null, h("summary", null, "Public log"), h("ul", { class: "log" }, items.slice().reverse().map(function (x) { return h("li", null, x); })));
+  }
+  function topbar(actor, extra) {
+    var legal = I.legalActions(state, actor).map(function (a) { return a.type; });
+    return h("div", { class: "bar" },
+      h("span", null, h("span", { class: "who" }, nm(actor)), h("span", { class: "muted" }, " \u2022 Round " + state.round)),
+      h("span", { class: "row" }, extra,
+        legal.indexOf("DEBUG") >= 0 ? h("button", { class: "small danger", onclick: function () { openDebug(actor); } }, "There Is A Glitch") : null,
+        h("button", { class: "small", onclick: function () { ask("Forfeit?", nm(actor) + " forfeits the match. This is immediate and cannot be undone.", "Forfeit", function () { act({ type: "FORFEIT", player: actor }); }); } }, "Forfeit")));
+  }
+  function armyPanel(v) {
+    var body = UNIT_ORDER.map(function (u) {
+      return h("div", { class: "unit" }, h("div", { class: "uname" }, U[u].name + " (IV " + U[u].iv + ")"),
+        h("div", { class: "tray army" }, [1, 2, 3, 4].map(function (n) {
+          var s = v.you[u + n], boxes = "";
+          for (var i = 0; i < s.maxLife; i++) boxes += i < s.life ? "\u25A0" : "\u25A1";
+          return h("div", { class: "chip" }, h("span", null, s.id), h("span", { class: "life", "aria-label": s.life + " of " + s.maxLife + " life" }, boxes));
+        })));
+    });
+    return h("details", null, h("summary", null, "My army"), body);
+  }
+
+  // ---------- screens ----------
+  function home() {
+    var saved = load();
+    show([h("h1", null, "INSECTA"), h("p", { class: "tag" }, "Two minds. One battlefield. No luck."),
+      h("p", null, "Hotseat, one device. Classic style, Men of War."),
+      h("label", { for: "n1" }, "First player"), h("input", { id: "n1", type: "text", value: names.P1, maxlength: "16" }),
+      h("label", { for: "n2" }, "Second player"), h("input", { id: "n2", type: "text", value: names.P2, maxlength: "16" }),
+      h("button", { class: "primary big", onclick: function () {
+        names.P1 = document.getElementById("n1").value.trim() || "Player 1"; names.P2 = document.getElementById("n2").value.trim() || "Player 2";
+        if (names.P1 === names.P2) names.P2 += " (2)";
+        state = I.createMatch({ mode: "MEN_OF_WAR", style: "CLASSIC", players: ["P1", "P2"] }); unlocked = null; ackedRound = 0; ui = {}; save(); render(); } }, "New match"),
+      saved && saved.state && saved.state.phase !== "matchEnd" ? h("button", { class: "big", onclick: function () { state = saved.state; names = saved.names; ackedRound = saved.acked || 0; unlocked = null; ui = {}; render(); } }, "Resume match") : null,
+      h("details", null, h("summary", null, "How a round works"),
+        h("ul", null, h("li", null, "Each player secretly places 4 to 9 soldiers on a 3\u00D73 frontline."),
+          h("li", null, "Both frontlines are revealed together. Highest total Initiative Value (IV) earns the right to attack. Ties go to fewer living soldiers, then the highest single IV, then Rock Paper Scissors."),
+          h("li", null, "Only that player attacks. All their soldiers on the frontline may attack."),
+          h("li", null, "A soldier at 0 life is dead. Placing a dead soldier is a glitch. Saying \u201CThere Is A Glitch\u201D and pointing correctly eliminates its owner; pointing wrong eliminates you."),
+          h("li", null, "Eliminate the other player to win. Track the damage yourself: nothing tells you what your opponent has lost.")))]);
+  }
+
+  function handoff(actor, why) {
+    show(h("div", { class: "handoff" }, h("h2", null, "Pass the device to " + nm(actor)), h("p", { class: "muted" }, why || "Nobody else looks at the screen."),
+      h("button", { class: "primary big", onclick: function () { unlocked = actor; render(); } }, "I am " + nm(actor))));
+  }
+
+  function needReveal(t) { return (t.phase === "reveal" || (t.phase === "attack" && t.stage === "declare")) && ackedRound !== state.round; }
+  function revealScreen(t) {
+    var fl = t.frontlines, tie = t.phase === "reveal";
+    show([h("h2", null, "Round " + state.round + ": frontlines revealed"),
+      h("div", { class: "two" }, ["P1", "P2"].map(function (p) {
+        return h("div", null, h("h3", null, nm(p) + (t.fis ? " \u2022 FIS " + t.fis[p] : "")), grid(fl[p], { small: true, label: nm(p) + " frontline", marked: function () { return t.attackRight === p; } }));
+      })),
+      h("div", { class: "banner" }, tie ? "Tied. Rock Paper Scissors decides who attacks." : nm(t.attackRight) + " earned the attack right."),
+      errBox(),
+      h("button", { class: "primary big", onclick: function () { ackedRound = state.round; unlocked = null; save(); render(); } }, "Continue"),
+      h("h3", null, "Frontlines are open: anyone may call a glitch"),
+      h("div", { class: "row" }, ["P1", "P2"].map(function (p) { return h("button", { class: "small danger", onclick: function () { openDebug(p); } }, nm(p) + ": There Is A Glitch"); })),
+      logPanel()]);
+  }
+
+  function openDebug(caller) {
+    var v = I.getView(state, caller), opp = other(caller), cells = v.frontlines[opp], sel = null;
+    function paint() {
+      modal([h("h2", null, "There Is A Glitch"), h("p", null, nm(caller) + ", point at one soldier on " + nm(opp) + "\u2019s frontline. If it is not a glitch, you are eliminated. This cannot be undone."),
+        grid(cells, { label: nm(opp) + " frontline", picked: function (c, sid) { return sid && sid === sel; }, onCell: function (c, sid) { if (sid) { sel = sid; paint(); } } }),
+        h("div", { class: "row" }, h("button", { class: "danger", disabled: !sel, onclick: function () { modal(null); act({ type: "DEBUG", player: caller, targetPlayer: opp, targetSoldier: sel }); } }, sel ? "Call " + sel : "Pick a soldier"),
+          h("button", { onclick: function () { modal(null); } }, "Cancel"))]);
+    }
+    paint();
+  }
+
+  function placement(v) {
+    var pp = v.placementPlan;
+    if (!ui.pl) ui.pl = { cells: {}, sel: null, t0: Date.now() };
+    var P = ui.pl, placed = {}, n = 0;
+    Object.keys(P.cells).forEach(function (c) { placed[P.cells[c]] = c; n++; });
+    function rerender() { render(); }
+    function put(c) {
+      if (P.sel) { P.cells[c] = P.sel; P.sel = null; ui.error = null; rerender(); }
+      else if (P.cells[c]) { delete P.cells[c]; ui.error = null; rerender(); }
+    }
+    var tray = UNIT_ORDER.map(function (u) {
+      return h("div", { class: "unit" }, h("div", { class: "uname" }, U[u].name),
+        h("div", { class: "tray" }, [1, 2, 3, 4].map(function (k) {
+          var sid = u + k, isPlaced = placed[sid] !== undefined;
+          return chip(sid, { toggle: true, on: isPlaced, sel: P.sel === sid, onclick: function () {
+            if (isPlaced) { delete P.cells[placed[sid]]; } else { P.sel = P.sel === sid ? null : sid; }
+            ui.error = null; rerender(); } });
+        })));
+    });
+    var timer = h("span", { class: "timer", id: "timer" }, "2:00");
+    show([topbar(v.__actor, timer),
+      h("h2", null, "Place your frontline"),
+      h("p", { class: "muted" }, "Pick a soldier, then a cell. Tap a placed soldier to take it back. " + n + " placed; allowed " + pp.min + " to " + pp.max + "." + (pp.mustFieldAll ? " Fewer than 4 soldiers alive: field every living soldier." : "")),
+      grid(P.cells, { showIndex: true, label: "Your frontline", picked: function (c) { return false; }, onCell: function (c) { put(c); } }),
+      errBox(),
+      h("button", { class: "primary big", disabled: n < pp.min || n > pp.max, onclick: function () { act({ type: "PLACE_FRONTLINE", player: v.__actor, cells: P.cells }); } }, "Lock in frontline"),
+      armyPanel(v), h("h3", null, "Soldiers"), tray, logPanel()]);
+    var end = P.t0 + 120000;
+    function tick() { var el = document.getElementById("timer"); if (!el) return; var s = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      el.textContent = s > 0 ? Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) : "Time is up"; el.className = "timer" + (s === 0 ? " out" : ""); }
+    tick(); timerId = setInterval(tick, 1000);
+  }
+
+  function rpsScreen(v) {
+    var last = state.log[state.log.length - 1], tied = last && last.type === "RPS_TIE";
+    show([topbar(v.__actor), h("h2", null, "Rock Paper Scissors"), h("p", null, tied ? "Both chose " + last.choices[v.__actor].toLowerCase() + ". Choose again." : "Your formations tied on every measure. Choose in secret."),
+      errBox(), h("div", { class: "row" }, ["ROCK", "PAPER", "SCISSORS"].map(function (c) { return h("button", { class: "primary", onclick: function () { act({ type: "RPS", player: v.__actor, choice: c }); } }, c.charAt(0) + c.slice(1).toLowerCase()); })), logPanel()]);
+  }
+
+  function attackScreen(v) {
+    var a = v.attackPlan, me = v.__actor, opp = other(me), sel = ui.atk = ui.atk || {};
+    function toggle(at, to) {
+      var cur = sel[at.id] || [];
+      if (at.kind === "single") sel[at.id] = cur[0] === to ? [] : [to];
+      else { var i = cur.indexOf(to); if (i >= 0) cur.splice(i, 1); else if (cur.length < 2) cur.push(to); sel[at.id] = cur; }
+      ui.error = null; render();
+    }
+    var rows = a.attackers.map(function (at) {
+      var label = at.id + " " + U[at.unit].name, cur = sel[at.id] || [], body;
+      if (at.kind === "splash") body = h("p", { class: "muted" }, "Splash is automatic: 1 strike to every living soldier on their frontline.");
+      else if (at.kind === "none") body = h("p", { class: "muted" }, "Runners do not attack unless they are the last soldiers standing.");
+      else body = h("div", null, h("p", { class: "muted" }, at.kind === "archer" ? "2 strikes: one target for both, or two targets for one each." : "Choose one target."),
+        h("div", { class: "tray" }, a.targets[0].soldiers.map(function (t) {
+          return chip(t, { toggle: true, on: cur.indexOf(t) >= 0, sub: at.kind === "single" ? "\u00D7" + at.strikes[a.targets[0].player][t] : "", onclick: function () { toggle(at, t); } }); })));
+      return h("div", { class: "arow" }, h("div", { class: "name" }, label + " \u2022 cell " + (at.cell + 1)), body);
+    });
+    var count = Object.keys(sel).filter(function (k) { return sel[k].length; }).length;
+    show([topbar(me), h("h2", null, "You attack"), h("div", { class: "banner" }, "Your frontline and theirs are open. Choose attacks, then declare."),
+      h("div", { class: "two" }, h("div", null, h("h3", null, "You"), grid(state.frontlines[me].cells, { small: true })), h("div", null, h("h3", null, nm(opp)), grid(state.frontlines[opp].cells, { small: true }))),
+      rows, errBox(),
+      h("button", { class: "primary big", onclick: function () {
+        var attacks = [];
+        a.attackers.forEach(function (at) {
+          var cur = sel[at.id] || []; if (!cur.length) return;
+          var tp = a.targets[0].player;
+          if (at.kind === "single") attacks.push({ from: at.id, targetPlayer: tp, strikes: [{ to: cur[0], n: at.strikes[tp][cur[0]] }] });
+          else attacks.push({ from: at.id, targetPlayer: tp, strikes: cur.length === 1 ? [{ to: cur[0], n: 2 }] : [{ to: cur[0], n: 1 }, { to: cur[1], n: 1 }] });
+        });
+        act({ type: "DECLARE_ATTACKS", player: me, attacks: attacks }); } }, count ? "Declare " + count + " attack" + (count > 1 ? "s" : "") : "Declare no attacks"),
+      armyPanel(v), logPanel()]);
+  }
+
+  function defenseScreen(v) {
+    var d = v.defensePlan, me = v.__actor, D = ui.def = ui.def || { run: {}, spared: {} };
+    var usedRunners = Object.keys(D.run).map(function (g) { return D.run[g]; });
+    var declared = v.attacks.map(function (at) { return at.from + " \u2192 " + at.strikes.map(function (s) { return s.to + (s.n > 1 ? " \u00D7" + s.n : ""); }).join(" + "); });
+    var grens = d.grenadiers.map(function (g) {
+      var r = D.run[g];
+      return h("div", { class: "arow" }, h("div", { class: "name" }, "Grenadier " + g + " splash"),
+        h("div", { class: "tray" }, [chip("None", { label: "No Runner", sub: "", toggle: true, on: !r, onclick: function () { delete D.run[g]; delete D.spared[g]; ui.error = null; render(); } })]
+          .concat(d.runners.map(function (rn) {
+            return chip(rn.id, { toggle: true, on: r === rn.id, sub: "costs " + rn.cost, disabled: usedRunners.indexOf(rn.id) >= 0 && r !== rn.id,
+              onclick: function () { D.run[g] = rn.id; D.spared[g] = D.spared[g] || []; ui.error = null; render(); } }); }))),
+        r ? [h("p", { class: "muted" }, "Pick 3 of your cells to spare from this splash (" + (D.spared[g] || []).length + "/3)."),
+          grid(state.frontlines[me].cells, { small: true, label: "Cells to spare", showIndex: true, picked: function (c) { return (D.spared[g] || []).indexOf(c) >= 0; },
+            onCell: function (c) { var s = D.spared[g], i = s.indexOf(c); if (i >= 0) s.splice(i, 1); else if (s.length < 3) s.push(c); ui.error = null; render(); } })] : null);
+    });
+    show([topbar(me), h("h2", null, "You are under attack"),
+      h("div", { class: "two" }, h("div", null, h("h3", null, "You"), grid(state.frontlines[me].cells, { small: true })), h("div", null, h("h3", null, nm(d.attacker)), grid(state.frontlines[d.attacker].cells, { small: true }))),
+      h("h3", null, "Declared attacks"), declared.length ? h("ul", null, declared.map(function (x) { return h("li", null, x); })) : h("p", { class: "muted" }, "None."),
+      d.grenadiers.length ? [h("h3", null, "Runner minimise"), d.runners.length ? h("p", { class: "muted" }, "One Runner per Grenadier. The Runner pays half its life, rounded up, before damage.") : h("p", { class: "muted" }, "You have no Runner on your frontline to minimise with."), grens] : null,
+      errBox(),
+      h("button", { class: "primary big", onclick: function () {
+        var uses = Object.keys(D.run).map(function (g) { return { runner: D.run[g], grenadier: g, sparedCells: D.spared[g] || [] }; });
+        if (uses.some(function (u) { return u.sparedCells.length !== 3; })) { ui.error = "Choose exactly 3 cells to spare for each Runner."; return render(); }
+        var keep = D; var go = function () { act({ type: "PASS_DEFENSE", player: me }); };
+        if (uses.length) { var r = I.apply(state, { type: "RUNNER_MINIMISE", player: me, uses: uses }); if (r.error) { ui.error = r.error.message; ui.def = keep; return render(); } state = r.state; save(); }
+        go(); } }, "Accept the attack and resolve"),
+      d.attacked ? h("button", { class: "danger big", onclick: function () { ask("Call retaliation?", "You accuse the attacker. Only a player hiding a glitch on their frontline can do this safely. This cannot be undone.", "Call it", function () { act({ type: "RETALIATE", player: me }); }); } }, "Retaliate") : null,
+      armyPanel(v), logPanel()]);
+  }
+
+  function roundEnd() {
+    var def = other(state.attackRight);
+    if (unlocked !== def) return handoff(def, "The round is resolved. " + nm(def) + " sees the damage report.");
+    var v = I.getView(state, def), rep = v.damageReport || [];
+    show([topbar(def), h("h2", null, "Round " + state.round + " resolved"),
+      h("h3", null, "Your losses"),
+      rep.length ? h("ul", null, rep.map(function (c) { return h("li", null, c.soldier + ": " + c.before + " \u2192 " + c.after + " life" + (c.after === 0 ? " (dead)" : "")); })) : h("p", null, "No damage."),
+      errBox(), h("button", { class: "primary big", onclick: function () { act({ type: "NEXT_ROUND" }); } }, "Next round"), armyPanel(v), logPanel()]);
+  }
+
+  function result() {
+    var t = I.getView(state, null), why = t.players.filter(function (p) { return p.eliminated; }).map(function (p) { return nm(p.id) + ": " + (REASON[p.eliminatedReason] || p.eliminatedReason); });
+    show([h("h1", null, t.result === "DRAW" ? "Draw" : nm(t.winner) + " wins"), h("p", { class: "tag" }, t.result === "DRAW" ? "Both players were eliminated together." : "The last commander standing."),
+      why.length ? h("ul", null, why.map(function (x) { return h("li", null, x); })) : null,
+      h("button", { class: "primary big", onclick: function () { clearSave(); state = null; unlocked = null; render(); } }, "New match"), logPanel()]);
+  }
+
+  // ---------- router ----------
+  function render() {
+    clearTimer();
+    if (!state) return home();
+    var t = I.getView(state, null), key = state.round + ":" + state.phase + ":" + state.stage + ":" + t.awaiting.join(",") + ":" + unlocked;
+    if (ui.key !== key) ui = { key: key };
+    if (state.phase === "matchEnd") return result();
+    if (needReveal(t)) return revealScreen(t);
+    if (state.phase === "roundEnd") return roundEnd();
+    var actor = t.awaiting[0];
+    if (!actor) return home();
+    if (unlocked !== actor) return handoff(actor);
+    var v = I.getView(state, actor); v.__actor = actor;
+    if (v.placementPlan) return placement(v);
+    if (state.phase === "reveal") return rpsScreen(v);
+    if (v.attackPlan) return attackScreen(v);
+    if (v.defensePlan) return defenseScreen(v);
+    home();
+  }
+  window.addEventListener("keydown", function (e) { if (e.key === "Escape" && modalEl.firstChild) modal(null); });
+  render();
+})();
+
+</script>
+</body>
+</html>
